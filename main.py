@@ -1,13 +1,27 @@
-import os
 import argparse
+import os
+
 from dotenv import load_dotenv
 from openai import OpenAI
 
 
+def generate_content(client: OpenAI, messages: list[dict]) -> tuple [int, int, str|None]:
+    response = client.chat.completions.create(
+    model="openrouter/free",
+    messages=messages,
+    )
+    if response.usage is None:
+        raise RuntimeError("No usage information returned. The request may have failed.")
+    return (
+        response.usage.prompt_tokens, 
+        response.usage.completion_tokens, 
+        response.choices[0].message.content,
+    )
+
 
 def main():
-    parser = argparse.ArgumentParser(description="Chatbot")
-    parser.add_argument("user_prompt", type=str, help="User prompt")
+    parser = argparse.ArgumentParser(description="botato: ask an LLM a question")
+    parser.add_argument("user_prompt", type=str, help="Question to send to the LLM")
     args = parser.parse_args()
 
     load_dotenv()
@@ -19,21 +33,13 @@ def main():
         base_url="https://openrouter.ai/api/v1",
         api_key=api_key,    
         )
-    response = client.chat.completions.create(
-    model="openrouter/free",
-    messages=[
-        {
-            "role": "user",
-            "content": args.user_prompt,
-        }
-    ],
-    )
-    if response.usage is None:
-        raise RuntimeError("No usage information returned. The request may have failed.")
-    print(f"Prompt tokens: {response.usage.prompt_tokens}")
-    print(f"Response tokens: {response.usage.completion_tokens}")
-    print(response.choices[0].message.content)
-
+    messages = [
+        {"role": "user", "content": args.user_prompt}
+    ]
+    prompt_tokens, resp_tokens, content = generate_content(client, messages)
+    print(f"Prompt tokens: {prompt_tokens}")
+    print(f"Response tokens: {resp_tokens}")
+    print(content)
 
 if __name__ == "__main__":
     main()
