@@ -5,16 +5,20 @@ from dotenv import load_dotenv
 from openai import OpenAI
 
 
-def generate_content(client: OpenAI, messages: list[dict]) -> tuple [int, int, str|None]:
+def generate_content(
+    client: OpenAI, messages: list[dict]
+) -> tuple[int, int, str | None]:
     response = client.chat.completions.create(
-    model="openrouter/free",
-    messages=messages,
+        model="openrouter/free",
+        messages=messages,
     )
     if response.usage is None:
-        raise RuntimeError("No usage information returned. The request may have failed.")
+        raise RuntimeError(
+            "No usage information returned. The request may have failed."
+        )
     return (
-        response.usage.prompt_tokens, 
-        response.usage.completion_tokens, 
+        response.usage.prompt_tokens,
+        response.usage.completion_tokens,
         response.choices[0].message.content,
     )
 
@@ -27,19 +31,20 @@ def main():
     load_dotenv()
     api_key = os.environ.get("OPENROUTER_API_KEY")
     if api_key is None:
-        raise RuntimeError("OPENROUTER_API_KEY environment variable is not set. Please set it in your .env file.")
+        raise RuntimeError(
+            "OPENROUTER_API_KEY environment variable is not set. Please set it in your .env file."
+        )
 
     client = OpenAI(
         base_url="https://openrouter.ai/api/v1",
-        api_key=api_key,    
-        )
-    messages = [
-        {"role": "user", "content": args.user_prompt}
-    ]
+        api_key=api_key,
+    )
+    messages = [{"role": "user", "content": args.user_prompt}]
     prompt_tokens, resp_tokens, content = generate_content(client, messages)
     print(f"Prompt tokens: {prompt_tokens}")
     print(f"Response tokens: {resp_tokens}")
     print(content)
+
 
 if __name__ == "__main__":
     main()
