@@ -26,6 +26,8 @@ def generate_content(
 def main():
     parser = argparse.ArgumentParser(description="botato: ask an LLM a question")
     parser.add_argument("user_prompt", type=str, help="Question to send to the LLM")
+    parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
+
     args = parser.parse_args()
 
     load_dotenv()
@@ -40,9 +42,13 @@ def main():
         api_key=api_key,
     )
     messages = [{"role": "user", "content": args.user_prompt}]
+
     prompt_tokens, resp_tokens, content = generate_content(client, messages)
-    print(f"Prompt tokens: {prompt_tokens}")
-    print(f"Response tokens: {resp_tokens}")
+    if args.verbose:
+        print(f"User prompt: {args.user_prompt}")
+        print(f"Prompt tokens: {prompt_tokens}")
+        print(f"Response tokens: {resp_tokens}")
+
     print(content)
 
 
