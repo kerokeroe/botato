@@ -21,7 +21,16 @@ def get_files_info(working_directory: str, directory: str = ".") -> str:
             return f'Error: Cannot list "{directory}" as it is outside the permitted working directory'
         if not os.path.isdir(target_dir):
             return f'Error: "{directory}" is not a directory'
+        if len(os.listdir(target_dir)) == 0:
+            return f"Error: there are no files in this directory"
+        contents = []
+        for item in sorted(os.listdir(target_dir)):
+            item_path = os.path.join(target_dir, item)
+            item_size = os.path.getsize(item_path)
+            contents.append(
+                f"- {item}: file_size={item_size} bytes, {'is_dir=True' if os.path.isdir(item_path) else 'is_dir=False'}"
+            )
 
-        return f'Success: "{directory}" is within the working directory'
+        return "\n".join(contents)
     except Exception as e:  # noqa: BLE001 - the LLM needs every error as text
         return f"Error: {e}"
