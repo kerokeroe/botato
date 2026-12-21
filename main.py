@@ -1,11 +1,10 @@
 import argparse
-import json
 import os
 
 from dotenv import load_dotenv
 from openai import OpenAI, types
 
-from call_function import available_functions
+from call_function import available_functions, call_function
 from prompt import system_prompt
 
 
@@ -60,8 +59,12 @@ def main():
 
     if message.tool_calls is not None:
         for tool_call in message.tool_calls:
-            function_args = json.loads(tool_call.function.arguments or "{}")
-            print(f"Calling function: {tool_call.function.name}({function_args})")
+            result_message = call_function(tool_call, args.verbose)
+            if not result_message["content"]:
+                raise Exception("The result of the function call is empty.")
+
+            if args.verbose:
+                print(f"-> {result_message['content']}")
     else:
         print(message.content)
 
