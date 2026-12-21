@@ -1,6 +1,30 @@
 import os
 import subprocess
 
+schema_run_python_file = {
+    "type": "function",
+    "function": {
+        "name": "run_python_file",
+        "description": "Runs a python program in a specified file path relative to the working directory.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "file_path": {
+                    "type": "string",
+                    "description": "File path of the file where the program lies, relative to the working directory ",
+                },
+                "args": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Arguments for a given python program",
+                },
+            },
+            "required": ["file_path"],
+        },
+    },
+}
+
+
 def run_python_file(
     working_directory: str, file_path: str, args: list[str] | None = None
 ) -> str:
@@ -15,19 +39,19 @@ def run_python_file(
         if not os.path.isfile(normal_path):
             return f'Error: "{file_path}" does not exist or is not a regular file'
 
-        if not normal_path[-3:]== ".py":
+        if not normal_path[-3:] == ".py":
             return f'Error: "{file_path}" is not a Python file'
 
         command = ["python", normal_path]
-        if args!= None and len(args)!=0:
+        if args != None and len(args) != 0:
             command.extend(args)
 
         result = subprocess.run(command, capture_output=True, text=True, timeout=30)
         return_val = []
-        if result.returncode!=0:
+        if result.returncode != 0:
             return_val.append(f"Process exited with code {result.returncode}")
-        if len(result.stderr) == 0 and len(result.stdout)==0:
-            return_val.append("No output produced") 
+        if len(result.stderr) == 0 and len(result.stdout) == 0:
+            return_val.append("No output produced")
         else:
             return_val.append(f"STDOUT: {result.stdout}")
             return_val.append(f"STDERR: {result.stderr}")
@@ -35,4 +59,3 @@ def run_python_file(
         return "\n".join(return_val)
     except Exception as e:
         return f"Error: executing Python file: {e}"
-    

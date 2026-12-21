@@ -1,4 +1,5 @@
 import os
+
 schema_get_files_info = {
     "type": "function",
     "function": {
@@ -15,6 +16,7 @@ schema_get_files_info = {
         },
     },
 }
+
 
 def get_files_info(working_directory: str, directory: str = ".") -> str:
     """
@@ -38,7 +40,7 @@ def get_files_info(working_directory: str, directory: str = ".") -> str:
         if not os.path.isdir(target_dir):
             return f'Error: "{directory}" is not a directory'
         if len(os.listdir(target_dir)) == 0:
-            return f"Error: there are no files in this directory"
+            return "Error: there are no files in this directory"
         contents = []
         for item in sorted(os.listdir(target_dir)):
             item_path = os.path.join(target_dir, item)
