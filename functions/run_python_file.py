@@ -46,7 +46,9 @@ def run_python_file(
         if args != None and len(args) != 0:
             command.extend(args)
 
-        result = subprocess.run(command, capture_output=True, text=True, timeout=30)
+        result = subprocess.run(
+            command, capture_output=True, text=True, timeout=30, cwd=working_dir_abs
+        )
         return_val = []
         if result.returncode != 0:
             return_val.append(f"Process exited with code {result.returncode}")
