@@ -1,25 +1,31 @@
 import argparse
+import json
 import os
 
 from dotenv import load_dotenv
-from openai import OpenAI
+from openai import OpenAI, types
+
+from call_function import available_functions
+from prompt import system_prompt
 
 
 def generate_content(
     client: OpenAI, messages: list[dict]
-) -> tuple[int, int, str | None]:
+) -> tuple[int, int, types.chat.chat_completion_message.ChatCompletionMessage]:
     response = client.chat.completions.create(
         model="openrouter/free",
         messages=messages,
+        tools=available_functions,
     )
     if response.usage is None:
         raise RuntimeError(
             "No usage information returned. The request may have failed."
         )
+
     return (
         response.usage.prompt_tokens,
         response.usage.completion_tokens,
-        response.choices[0].message.content,
+        response.choices[0].message,
     )
 
 
@@ -41,15 +47,23 @@ def main():
         base_url="https://openrouter.ai/api/v1",
         api_key=api_key,
     )
-    messages = [{"role": "user", "content": args.user_prompt}]
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": args.user_prompt},
+    ]
 
-    prompt_tokens, resp_tokens, content = generate_content(client, messages)
+    prompt_tokens, resp_tokens, message = generate_content(client, messages)
     if args.verbose:
         print(f"User prompt: {args.user_prompt}")
         print(f"Prompt tokens: {prompt_tokens}")
         print(f"Response tokens: {resp_tokens}")
 
-    print(content)
+    if message.tool_calls is not None:
+        for tool_call in message.tool_calls:
+            function_args = json.loads(tool_call.function.arguments or "{}")
+            print(f"Calling function: {tool_call.function.name}({function_args})")
+    else:
+        print(message.content)
 
 
 if __name__ == "__main__":
