@@ -10,3 +10,6 @@ wheels/
 # Virtual environments
 .venv
 
+
+# boot.dev lesson texts (course content, keep out of the public repo)
+lessons/
