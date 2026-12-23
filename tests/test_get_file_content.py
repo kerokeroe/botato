@@ -1,5 +1,5 @@
-from functions.get_file_content import get_file_content
 import config
+from functions.get_file_content import get_file_content
 
 
 def test_returns_file_contents(tmp_path):
