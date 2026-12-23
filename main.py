@@ -72,7 +72,9 @@ def main():
             print(message.content)
             break
     else:
-        print("Error: the number of iterations reached the limit without the final answer.")
+        print(
+            "Error: the number of iterations reached the limit without the final answer."
+        )
         sys.exit(1)
     if args.verbose:
         print(f"Prompt tokens: {prompt_tokens}")
