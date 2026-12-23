@@ -1,5 +1,6 @@
 import argparse
 import os
+import sys
 
 from dotenv import load_dotenv
 from openai import OpenAI, types
@@ -51,22 +52,31 @@ def main():
         {"role": "user", "content": args.user_prompt},
     ]
 
-    prompt_tokens, resp_tokens, message = generate_content(client, messages)
+    prompt_tokens, resp_tokens = 0, 0
+
     if args.verbose:
         print(f"User prompt: {args.user_prompt}")
+    for _ in range(20):
+        new_prompt_tokens, new_resp_tokens, message = generate_content(client, messages)
+        prompt_tokens += new_prompt_tokens
+        resp_tokens += new_resp_tokens
+        messages.append(message)
+
+        if message.tool_calls is not None:
+            for tool_call in message.tool_calls:
+                result_message = call_function(tool_call, args.verbose)
+                if not result_message["content"]:
+                    raise Exception("The result of the function call is empty.")
+                messages.append(result_message)
+        else:
+            print(message.content)
+            break
+    else:
+        print("Error: the number of iterations reached the limit without the final answer.")
+        sys.exit(1)
+    if args.verbose:
         print(f"Prompt tokens: {prompt_tokens}")
         print(f"Response tokens: {resp_tokens}")
-
-    if message.tool_calls is not None:
-        for tool_call in message.tool_calls:
-            result_message = call_function(tool_call, args.verbose)
-            if not result_message["content"]:
-                raise Exception("The result of the function call is empty.")
-
-            if args.verbose:
-                print(f"-> {result_message['content']}")
-    else:
-        print(message.content)
 
 
 if __name__ == "__main__":
