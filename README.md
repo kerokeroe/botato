@@ -124,6 +124,51 @@ The tests that refuse a path also check that nothing outside the folder was
 read, written or run. They don't call the model, so they need no API key.
 GitHub Actions runs them, plus ruff lint and format checks, on every push.
 
+## Evaluation
+
+Unit tests check the tools. To check the agent itself, `evals/` plants known
+bugs in a copy of the calculator and measures whether botato can fix them.
+
+```bash
+uv run evals/run_evals.py --dry-run   # check that every planted bug breaks the tests
+uv run evals/run_evals.py             # run the agent on each bug (uses API requests)
+```
+
+For each bug in `evals/bugs.py`, the runner:
+
+1. copies `calculator/` to a temporary folder and plants the bug;
+2. skips the bug if the calculator's tests still pass (a bug the tests can't
+   see would count as "fixed" for free);
+3. runs botato with `--yes` and the same task every time, which never names
+   the bug: *"The calculator's tests are failing (run tests.py to see them).
+   Find and fix the bug in the calculator code."*;
+4. scores it: **fixed** if the tests pass afterwards. Editing `tests.py` counts
+   as a failure, and API outages are reported but not scored.
+
+First results (one run per bug, `openrouter/free`, December 2026):
+
+| Planted bug | Change | Result | Seconds | Tool calls |
+|---|---|---|---|---|
+| `subtraction_reversed` | `a - b` → `b - a` | fixed | 54 | 11 |
+| `multiply_is_power` | `a * b` → `a**b` | fixed | 20 | 10 |
+| `plus_precedence` | `+` gets higher precedence than `*` | fixed | 94 | 9 |
+| `right_associative` | `>=` → `>` in the precedence check | fixed | 60 | 13 |
+| `operand_check_off_by_one` | `< 2` → `< 1` in the operand check | not run yet (daily API limit) | | |
+| `integer_division` | `/` → `//` | skipped: the tests can't see it | | |
+
+**4 of 4 scored bugs fixed.** This is a small sample: every bug ran once, on a
+free model router that can pick a different model each time, so a second run
+could give different results.
+
+What the eval found besides the score:
+
+- **Two robustness bugs in botato.** One rate-limit error from the API crashed
+  the agent, and so did a tool call with an argument the tool doesn't have.
+  Both are fixed and tested: API errors are retried with backoff (10, 30, 60 s),
+  and invalid arguments go back to the model as an error it can correct.
+- **A gap in the calculator's own tests.** They only divide numbers that divide
+  evenly, so integer division (`//`) passes them.
+
 ## Project structure
 
 ```
@@ -134,9 +179,12 @@ config.py          settings (file read limit)
 functions/         the four tools and their schemas
 calculator/        sample project the agent works on
 tests/             pytest tests for the tools
+evals/             planted bugs and the eval runner
 ```
 
 ## What I would add next
 
+- Run each planted bug several times and report a pass rate, and add more bugs
+- Stop retrying at once when the API reports a daily (not per-minute) limit
 - A test for the 30-second script timeout (with a mocked `subprocess.run`)
 - Running scripts in a container for real isolation
