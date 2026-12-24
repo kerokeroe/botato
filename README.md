@@ -68,6 +68,9 @@ cannot change that: the program adds the directory to every call itself.
   normalized absolute path and checks with `os.path.commonpath` that it is
   inside the working directory. Requests like `../.env` or `/bin` are refused.
 - **Scripts run inside the working directory** (`cwd`), with a timeout.
+- **You approve every change.** Before the agent writes a file or runs a
+  script, botato shows the call and asks `[y/N]`. If you refuse, the model is
+  told so and the tool does not run. Listing and reading files never ask.
 
 Known limit: this is not a real sandbox. A Python script the agent writes and
 runs could still open files outside `calculator/`. A safer version would run
@@ -98,6 +101,8 @@ uv run main.py "Fix the bug: 3 + 7 * 2 shouldn't be 20." --verbose
 
 `--verbose` also shows the prompt, the arguments of each tool call and the
 total token usage.
+`--yes` skips the approval questions, for runs where nobody is at the
+keyboard. Only use it on code that is committed.
 
 The sample project can be run on its own:
 
@@ -133,6 +138,5 @@ tests/             pytest tests for the tools
 
 ## What I would add next
 
-- One shared path-check function instead of the same check in each tool
 - A test for the 30-second script timeout (with a mocked `subprocess.run`)
 - Running scripts in a container for real isolation

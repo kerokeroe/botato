@@ -21,6 +21,10 @@ def ask_user(question: str) -> bool:
     return answer.strip().lower() == "y"
 
 
+def approve_all(question: str) -> bool:
+    return True
+
+
 def call_function(
     tool_call,
     verbose: bool = False,

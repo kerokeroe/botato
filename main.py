@@ -5,7 +5,7 @@ import sys
 from dotenv import load_dotenv
 from openai import OpenAI, types
 
-from call_function import available_functions, call_function
+from call_function import approve_all, ask_user, available_functions, call_function
 from prompt import system_prompt
 
 
@@ -33,6 +33,11 @@ def main():
     parser = argparse.ArgumentParser(description="botato: ask an LLM a question")
     parser.add_argument("user_prompt", type=str, help="Question to send to the LLM")
     parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
+    parser.add_argument(
+        "--yes",
+        action="store_true",
+        help="Allow all file writes and script runs without asking",
+    )
 
     args = parser.parse_args()
 
@@ -64,7 +69,11 @@ def main():
 
         if message.tool_calls is not None:
             for tool_call in message.tool_calls:
-                result_message = call_function(tool_call, args.verbose)
+                result_message = call_function(
+                    tool_call,
+                    verbose=args.verbose,
+                    confirm=approve_all if args.yes else ask_user,
+                )
                 if not result_message["content"]:
                     raise RuntimeError("The result of the function call is empty.")
                 messages.append(result_message)
