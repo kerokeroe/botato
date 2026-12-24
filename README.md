@@ -1,5 +1,7 @@
 # botato
 
+[![Tests](https://github.com/kerokeroe/botato/actions/workflows/test.yml/badge.svg)](https://github.com/kerokeroe/botato/actions/workflows/test.yml)
+
 A small AI coding agent for the command line, written in Python.
 You describe a task in plain English. botato asks an LLM what to do, runs the
 tools the model asks for (list files, read a file, write a file, run a Python
@@ -104,6 +106,17 @@ uv run calculator/main.py "3 + 7 * 2"
 uv run calculator/tests.py
 ```
 
+## Tests
+
+```bash
+uv run pytest -v
+```
+
+pytest tests in `tests/` cover the file tools: normal use, path-traversal
+attempts (`../` and absolute paths), missing files, wrong file types and the
+10,000-character limit. They don't call the model, so they need no API key.
+GitHub Actions runs them and checks formatting on every push.
+
 ## Project structure
 
 ```
@@ -113,12 +126,13 @@ prompt.py          system prompt
 config.py          settings (file read limit)
 functions/         the four tools and their schemas
 calculator/        sample project the agent works on
+tests/             pytest tests for the tools
 test_*.py          manual check scripts that print each tool's output
 ```
 
 ## What I would add next
 
-- Automated pytest tests for the path checks (allowed and refused paths)
+- Tests for write_file and run_python_file
 - One shared path-check function instead of the same check in each tool
-- GitHub Actions CI (ruff + tests)
+- Lint (ruff check) in CI
 - Running scripts in a container for real isolation
