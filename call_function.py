@@ -13,6 +13,8 @@ available_functions = [
     schema_write_file,
 ]
 
+TOOLS_NEEDING_APPROVAL = {"write_file", "run_python_file"}
+
 
 def call_function(tool_call, verbose: bool = False) -> dict:
     function_name = tool_call.function.name
@@ -36,6 +38,15 @@ def call_function(tool_call, verbose: bool = False) -> dict:
             "content": f"Error: Unknown function: {function_name}",
         }
     function_args["working_directory"] = "./calculator"
+    if function_name in TOOLS_NEEDING_APPROVAL:
+        answer = input(f"{function_name}: {function_args}. . . Proceed? write y/N")
+        if answer.strip().lower() != "y":
+            return {
+                "role": "tool",
+                "tool_call_id": tool_call.id,
+                "content": f"Error: the user refused to run {function_name}",
+            }
+
     result = function_map[function_name](**function_args)
 
     return {
