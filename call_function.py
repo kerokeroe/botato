@@ -61,7 +61,12 @@ def call_function(
             "content": f"Error: the user refused to run {function_name}",
         }
 
-    result = function_map[function_name](**function_args)
+    try:
+        result = function_map[function_name](**function_args)
+    except TypeError as error:
+        # The model sent argument names the tool doesn't have, or left one out.
+        # Tell it, so it can correct the call instead of crashing the agent.
+        result = f"Error: invalid arguments for {function_name}: {error}"
 
     return {
         "role": "tool",

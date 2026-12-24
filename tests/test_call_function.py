@@ -80,3 +80,15 @@ def test_unknown_function_returns_error(tmp_path):
     )
 
     assert "Unknown function" in result["content"]
+
+
+def test_invalid_arguments_return_error_instead_of_crashing(tmp_path):
+    tool_call = make_tool_call(
+        "run_python_file", {"file_path": "x.py", "content": "oops"}
+    )
+
+    result = call_function(tool_call, confirm=approve, working_directory=str(tmp_path))
+
+    assert result["role"] == "tool"
+    assert "invalid arguments for run_python_file" in result["content"]
+    assert "content" in result["content"]
