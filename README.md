@@ -112,10 +112,12 @@ uv run calculator/tests.py
 uv run pytest -v
 ```
 
-pytest tests in `tests/` cover the file tools: normal use, path-traversal
-attempts (`../` and absolute paths), missing files, wrong file types and the
-10,000-character limit. They don't call the model, so they need no API key.
-GitHub Actions runs them and checks formatting on every push.
+pytest tests in `tests/` cover all four tools: normal use, path-traversal
+attempts (`../` and absolute paths), missing files, wrong file types, the
+10,000-character limit, and that scripts run inside the working directory.
+The tests that refuse a path also check that nothing outside the folder was
+read, written or run. They don't call the model, so they need no API key.
+GitHub Actions runs them, plus ruff lint and format checks, on every push.
 
 ## Project structure
 
@@ -131,7 +133,6 @@ tests/             pytest tests for the tools
 
 ## What I would add next
 
-- Tests for write_file and run_python_file
 - One shared path-check function instead of the same check in each tool
-- Lint (ruff check) in CI
+- A test for the 30-second script timeout (with a mocked `subprocess.run`)
 - Running scripts in a container for real isolation
