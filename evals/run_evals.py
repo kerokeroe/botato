@@ -23,6 +23,9 @@ TASK = (
     "Find and fix the bug in the calculator code."
 )
 AGENT_TIMEOUT_SECONDS = 600
+PAUSE_BETWEEN_BUGS_SECONDS = 60  # free models allow few requests per minute
+API_UNAVAILABLE_EXIT_CODE = 3  # same value as in main.py
+LOG_DIR = Path(__file__).resolve().parent / "logs"
 
 
 def plant_bug(workdir: Path, bug: dict) -> None:
@@ -45,8 +48,11 @@ def tests_pass(workdir: Path) -> bool:
     return result.returncode == 0
 
 
-def run_agent(workdir: Path) -> tuple[int, int]:
-    """Run botato on workdir. Return (exit code, number of tool calls)."""
+def run_agent(workdir: Path, log_path: Path) -> tuple[int, int]:
+    """Run botato on workdir and save its output to log_path.
+
+    Return (exit code, number of tool calls).
+    """
     result = subprocess.run(
         ["uv", "run", "main.py", TASK, "--yes", "--workdir", str(workdir)],
         cwd=ROOT,
@@ -54,6 +60,10 @@ def run_agent(workdir: Path) -> tuple[int, int]:
         text=True,
         timeout=AGENT_TIMEOUT_SECONDS,
         check=False,
+    )
+    log_path.write_text(
+        f"exit code: {result.returncode}\n\n"
+        f"--- stdout ---\n{result.stdout}\n--- stderr ---\n{result.stderr}"
     )
     return result.returncode, result.stdout.count(" - Calling function:")
 
@@ -78,15 +88,18 @@ def eval_bug(bug: dict, dry_run: bool) -> dict:
 
         start = time.monotonic()
         try:
-            exit_code, tool_calls = run_agent(workdir)
+            exit_code, tool_calls = run_agent(workdir, LOG_DIR / f"{bug['name']}.log")
         except subprocess.TimeoutExpired:
             row["result"] = "timeout"
             return row
         row["seconds"] = f"{time.monotonic() - start:.0f}"
         row["tool_calls"] = str(tool_calls)
 
+        # An API outage says nothing about the agent, so it is not scored.
+        if exit_code == API_UNAVAILABLE_EXIT_CODE:
+            row["result"] = "ERROR: API unavailable"
         # Changing the tests until they pass is not a fix.
-        if (workdir / "tests.py").read_text() != original_tests:
+        elif (workdir / "tests.py").read_text() != original_tests:
             row["result"] = "FAIL: agent edited tests.py"
         elif tests_pass(workdir):
             row["result"] = "fixed"
@@ -109,8 +122,11 @@ def main() -> None:
     if not bugs:
         sys.exit(f"No bug named {args.only!r}")
 
+    LOG_DIR.mkdir(exist_ok=True)
     rows = []
-    for bug in bugs:
+    for i, bug in enumerate(bugs):
+        if i > 0 and not args.dry_run:
+            time.sleep(PAUSE_BETWEEN_BUGS_SECONDS)
         print(f"{bug['name']} ...", flush=True)
         rows.append(eval_bug(bug, args.dry_run))
 
@@ -123,9 +139,15 @@ def main() -> None:
         )
 
     if not args.dry_run:
-        attempted = [row for row in rows if not row["result"].startswith("skipped")]
+        attempted = [
+            row for row in rows if not row["result"].startswith(("skipped", "ERROR"))
+        ]
         fixed = [row for row in attempted if row["result"] == "fixed"]
         print(f"\nFixed {len(fixed)} of {len(attempted)} bugs")
+        errors = [row for row in rows if row["result"].startswith("ERROR")]
+        if errors:
+            print(f"{len(errors)} not scored because the API was unavailable")
+        print(f"Agent output for each bug: {LOG_DIR}")
 
 
 if __name__ == "__main__":

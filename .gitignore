@@ -13,3 +13,6 @@ wheels/
 
 # boot.dev lesson texts (course content, keep out of the public repo)
 lessons/
+
+# Agent output from eval runs
+evals/logs/
