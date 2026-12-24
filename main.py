@@ -38,6 +38,11 @@ def main():
         action="store_true",
         help="Allow all file writes and script runs without asking",
     )
+    parser.add_argument(
+        "--workdir",
+        default="./calculator",
+        help="Folder the agent may work in (default: ./calculator)",
+    )
 
     args = parser.parse_args()
 
@@ -73,6 +78,7 @@ def main():
                     tool_call,
                     verbose=args.verbose,
                     confirm=approve_all if args.yes else ask_user,
+                    working_directory=args.workdir,
                 )
                 if not result_message["content"]:
                     raise RuntimeError("The result of the function call is empty.")
