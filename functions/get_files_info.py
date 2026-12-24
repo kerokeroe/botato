@@ -1,5 +1,7 @@
 import os
 
+from functions.paths import resolve_in_working_dir
+
 schema_get_files_info = {
     "type": "function",
     "function": {
@@ -31,11 +33,8 @@ def get_files_info(working_directory: str, directory: str = ".") -> str:
     """
 
     try:
-        working_dir_abs = os.path.abspath(working_directory)
-        target_dir = os.path.normpath(os.path.join(working_dir_abs, directory))
-
-        common_dir = os.path.commonpath([working_dir_abs, target_dir])
-        if common_dir != working_dir_abs:
+        target_dir = resolve_in_working_dir(working_directory, directory)
+        if target_dir is None:
             return f'Error: Cannot list "{directory}" as it is outside the permitted working directory'
         if not os.path.isdir(target_dir):
             return f'Error: "{directory}" is not a directory'

@@ -1,5 +1,7 @@
 import os
 
+from functions.paths import resolve_in_working_dir
+
 schema_write_file = {
     "type": "function",
     "function": {
@@ -25,11 +27,8 @@ schema_write_file = {
 
 def write_file(working_directory: str, file_path: str, content: str) -> str:
     try:
-        working_dir_abs = os.path.abspath(working_directory)
-        target_path = os.path.join(working_dir_abs, file_path)
-        normal_path = os.path.normpath(target_path)
-
-        if os.path.commonpath([working_dir_abs, normal_path]) != working_dir_abs:
+        normal_path = resolve_in_working_dir(working_directory, file_path)
+        if normal_path is None:
             return f'Error: Cannot write to "{file_path}" as it is outside the permitted working directory'
         if os.path.isdir(normal_path):
             return f'Error: Cannot write to "{file_path}" as it is a directory'

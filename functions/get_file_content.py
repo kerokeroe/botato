@@ -1,6 +1,7 @@
 import os
 
 import config
+from functions.paths import resolve_in_working_dir
 
 schema_get_file_content = {
     "type": "function",
@@ -23,10 +24,8 @@ schema_get_file_content = {
 
 def get_file_content(working_directory: str, file_path: str) -> str:
     try:
-        working_dir_abs = os.path.abspath(working_directory)
-        target_path = os.path.join(working_dir_abs, file_path)
-        normalised_path = os.path.normpath(target_path)
-        if os.path.commonpath([working_dir_abs, normalised_path]) != working_dir_abs:
+        normalised_path = resolve_in_working_dir(working_directory, file_path)
+        if normalised_path is None:
             return f'Error: Cannot read "{file_path}" as it is outside the permitted working directory'
         if not os.path.isfile(normalised_path):
             return f'Error: File not found or is not a regular file: "{file_path}"'
