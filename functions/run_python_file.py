@@ -39,15 +39,20 @@ def run_python_file(
         if not os.path.isfile(normal_path):
             return f'Error: "{file_path}" does not exist or is not a regular file'
 
-        if not normal_path[-3:] == ".py":
+        if not normal_path.endswith(".py"):
             return f'Error: "{file_path}" is not a Python file'
 
         command = ["python", normal_path]
-        if args != None and len(args) != 0:
+        if args:
             command.extend(args)
 
         result = subprocess.run(
-            command, capture_output=True, text=True, timeout=30, cwd=working_dir_abs
+            command,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            cwd=working_dir_abs,
+            check=False,
         )
         return_val = []
         if result.returncode != 0:
@@ -59,5 +64,5 @@ def run_python_file(
             return_val.append(f"STDERR: {result.stderr}")
 
         return "\n".join(return_val)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - the LLM needs every error as text
         return f"Error: executing Python file: {e}"

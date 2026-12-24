@@ -66,7 +66,7 @@ def main():
             for tool_call in message.tool_calls:
                 result_message = call_function(tool_call, args.verbose)
                 if not result_message["content"]:
-                    raise Exception("The result of the function call is empty.")
+                    raise RuntimeError("The result of the function call is empty.")
                 messages.append(result_message)
         else:
             print(message.content)

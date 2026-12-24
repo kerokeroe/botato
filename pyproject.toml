@@ -17,3 +17,7 @@ dev = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.ruff]
+# calculator/ is the sample project the agent works on, not part of botato itself
+extend-exclude = ["calculator"]

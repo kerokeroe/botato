@@ -127,7 +127,6 @@ config.py          settings (file read limit)
 functions/         the four tools and their schemas
 calculator/        sample project the agent works on
 tests/             pytest tests for the tools
-test_*.py          manual check scripts that print each tool's output
 ```
 
 ## What I would add next
