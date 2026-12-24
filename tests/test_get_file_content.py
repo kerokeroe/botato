@@ -48,5 +48,4 @@ def test_truncates_long_file(tmp_path):
 
     result = get_file_content(str(tmp_path), "long.txt")
     assert "truncated" in result
-    assert result[:config.MAX_CHARS] == "a" * config.MAX_CHARS
-    
+    assert result[: config.MAX_CHARS] == "a" * config.MAX_CHARS
