@@ -1,7 +1,7 @@
 [project]
 name = "botato"
 version = "0.1.0"
-description = "Add your description here"
+description = "CLI AI coding agent in Python with LLM tool calling, safety checks, tests and evals"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
